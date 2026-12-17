@@ -29,7 +29,7 @@ We welcome the following types of contributions:
 
 The following require extensive vetting and may not be accepted:
 
-- **Forum Content**: We automatically scrape from the source forum
+- **Forum Content**: This site does not copy forum posts; it links to the forum
 - **Medical Advice**: Must be reviewed by qualified professionals
 - **Legal Information**: Requires verification and disclaimers
 - **User Data**: We do not accept any contributions containing personal information
@@ -45,7 +45,7 @@ The following require extensive vetting and may not be accepted:
    - **Title**: Clear, descriptive summary
    - **Description**: Detailed explanation of the problem
    - **Steps to Reproduce**: If applicable
-   - **Build Number**: From page footer (e.g., Build #288)
+   - **Page and date**: The page URL and when (UTC) you saw the problem
    - **Screenshots**: If relevant
    - **Expected Behavior**: What should happen
    - **Actual Behavior**: What actually happens
@@ -93,7 +93,7 @@ Do NOT create a public issue. Follow our [Security Policy](SECURITY.md) and repo
    - **Description**: Detailed explanation of what and why
    - **Related Issue**: Link to the approved issue
    - **Testing**: How you tested the changes
-   - **Build Number**: Note if this affects specific build
+   - **Pages affected**: The URLs of the pages your change affects
 
 **Pull Request Review:**
 
@@ -108,7 +108,7 @@ Do NOT create a public issue. Follow our [Security Policy](SECURITY.md) and repo
 1. Maintainer reviews code and tests locally
 2. Maintainer may request changes
 3. Once approved, maintainer will merge
-4. Changes deploy in next 6-hour build cycle
+4. Changes go live after the next build (any push that changes `scripts/` starts one)
 
 ## Code Standards
 
@@ -138,7 +138,7 @@ Do NOT create a public issue. Follow our [Security Policy](SECURITY.md) and repo
 
 - Professional tone, no emoticons
 - Accurate aviation medical terminology
-- Include citations for medical/legal claims
+- Include citations for medical/legal claims; every HIMS program claim is quoted from its source in `scripts/sources.js`
 - Respect Safe Zone privacy protections
 
 ## Content Guidelines
@@ -170,15 +170,13 @@ Do NOT create a public issue. Follow our [Security Policy](SECURITY.md) and repo
 - Could identify individual pilots or medical professionals
 - Violates forum privacy policies
 
-Our scraper automatically filters:
-- `/board/3/`, `/board/4/`, `/board/5/` (Safe Zone boards)
-- `/private/`, `/confidential/`, `/admin/`
+The site does not copy forum content, so no forum board, including the Safe Zone boards, is reproduced here.
 
 ## Testing Requirements
 
 Before submitting a PR, test:
 
-1. **Local Build**: Run `npm install` and test locally
+1. **Local Build**: Run the build scripts in `scripts/` with Node 24 (there are no dependencies to install), in the order the workflow uses
 2. **Cross-Browser**: Test in Chrome, Firefox, Safari, Edge
 3. **Mobile**: Test on mobile devices or responsive mode
 4. **Accessibility**: Run accessibility checker
@@ -187,9 +185,10 @@ Before submitting a PR, test:
 
 ## Build and Deployment
 
-- **Automated Builds**: Every 6 hours (00:00, 06:00, 12:00, 18:00 UTC)
+- **Automated Builds**: Daily at 05:41 UTC, and on any push that changes `scripts/` or the workflow
 - **Manual Builds**: Maintainers can trigger for urgent fixes
-- **Deployment**: Via GitHub Actions to Cloudflare Pages
+- **Deployment**: The workflow commits the generated files; GitHub Pages publishes the `main` branch
+- **Link Check**: Weekly, Tuesdays at 03:23 UTC. It asks the Wayback Machine to save each working outside link. When a link on the site stops working, its last good archived copy goes into `scripts/archived-links.json`, and the next build links to that copy until the original works again. Broken wiki links are listed on the run's Summary page
 - **No Direct Access**: Contributors cannot deploy directly
 
 ## Commit Message Format
@@ -251,7 +250,7 @@ Maintainers will check:
 3. **Feedback**: You may receive requests for changes
 4. **Decision**: PR will be approved, revised, or rejected
 5. **Merge**: If approved, maintainer merges to main branch
-6. **Deploy**: Changes go live in next 6-hour build cycle
+6. **Deploy**: Changes go live after the next build
 
 ## Maintainer Rights
 
@@ -284,7 +283,7 @@ This project focuses on:
 - Providing accurate FAA HIMS program information
 - Serving as a gateway to the community forum
 - SEO-optimized content for pilots seeking information
-- Regular content updates from the forum (automated)
+- Quoting HIMS program claims from their sources, with the record behind each
 
 We do NOT accept contributions for:
 
@@ -327,5 +326,5 @@ By contributing, you agree that your contributions will be licensed under the sa
 
 **Remember:** All contributions require manual approval. We appreciate your patience during the review process.
 
-**Last Updated:** November 18, 2025  
-**Version:** 1.0
+**Last Updated:** December 17, 2026  
+**Version:** 1.2

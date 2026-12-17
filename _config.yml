@@ -1,0 +1,22 @@
+# GitHub Pages settings for faahims.rehab.
+#
+# The site is plain HTML; Jekyll only copies files. This file controls which
+# files get published:
+#   include: folders Jekyll would otherwise skip because the name starts with
+#            a dot (security.txt lives in .well-known).
+#   exclude: build scripts, repository documents and build state, which are
+#            not part of the site.
+include:
+  - .well-known
+
+exclude:
+  - scripts/
+  - README.md
+  - CONTRIBUTING.md
+  - SECURITY.md
+  - sitemap-state.json
+  # Jekyll's own defaults, restated because a custom list replaces them
+  - Gemfile
+  - Gemfile.lock
+  - node_modules/
+  - vendor/
