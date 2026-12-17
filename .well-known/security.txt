@@ -1,5 +1,5 @@
-Contact: https://hims-victims.freeforums.net
-Expires: 2026-12-31T23:59:59.000Z
+Contact: https://github.com/faahims-hims-victims/faahims.rehab/security/advisories/new
+Expires: 2027-01-15T00:00:00.000Z
 Preferred-Languages: en
 Canonical: https://faahims.rehab/.well-known/security.txt
-Policy: https://faahims.rehab/privacy-policy
+Policy: https://github.com/faahims-hims-victims/faahims.rehab/security/policy

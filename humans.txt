@@ -1,28 +1,7 @@
-/* TEAM */
-Site: FAA HIMS Program Professional Community
-Purpose: Aviation Medical Certification Support
-Focus: FAA HIMS Program, Pilot Medical Certification
-Location: United States
-Contact: https://hims-victims.freeforums.net
-
-/* THANKS */
-HIMS-Approved Aviation Medical Examiners
-FAA Aerospace Medical Certification Division
-Commercial & Private Pilot Community
-Aviation Medical Practitioners
-HIMS Program Participants & Mentors
-Substance Abuse Professionals (SAP)
-
-/* KEYWORDS */
-FAA HIMS program, pilot medical certification, HIMS AME
-aviation medical examiner, FAA special issuance
-substance abuse recovery, medical certificate reinstatement
-HIMS requirements, pilot rehabilitation program
-
 /* SITE */
-Last update: 2026-12-17T22:08:35.411Z
-Build: #1865
-Standards: HTML5, CSS3, Schema.org, OpenGraph
-Components: Node.js, JavaScript, RSS 2.0
-Software: GitHub Actions, Cloudflare Pages
-Optimization: Core Web Vitals, Mobile-First, Accessibility
+Site: FAA HIMS Program (faahims.rehab)
+Purpose: Quotes the HIMS program's public claims from their sources, beside the record
+Independent: Not affiliated with the FAA or with ALPA's HIMS program
+Forum: https://hims-victims.freeforums.net/
+Standards: HTML5, CSS3, Schema.org, Open Graph
+Software: Node.js, GitHub Actions, GitHub Pages

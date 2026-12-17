@@ -1,8 +1,2 @@
 # ads.txt for faahims.rehab
-# FAA HIMS Program Professional Community
-# Medical/Educational content - No advertising partnerships
-# Contact: https://hims-victims.freeforums.net
-# Last updated: 2026-12-17T22:08:35.411Z
-
-# This site provides professional aviation medical information
-# and does not currently participate in advertising networks
+# This site runs no advertising and has no advertising partnerships.
