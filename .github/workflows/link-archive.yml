@@ -1,0 +1,98 @@
+name: Link check and archive
+
+# Once a week: checks every outside link on faahims.rehab, in the repository's
+# .md files and in the repository wiki, and asks the Internet Archive's Wayback
+# Machine to save a copy of each working page that has no recent snapshot.
+#
+# When a link on the site stops working, its last good Wayback copy goes into
+# scripts/archived-links.json. The daily site build then links to that copy,
+# and goes back to the original link once the original works again.
+# Wiki links are only reported: the run's Summary lists each fix, with the
+# archived copy to paste.
+#
+# The run fails when a link needs a person (a broken wiki link, or a broken
+# site link with no archived copy), which makes GitHub send the usual
+# failed-run notice. The full report is on the run's Summary page.
+
+on:
+  schedule:
+    - cron: '23 3 * * 2'  # Tuesdays 03:23 UTC, ahead of the 05:41 site build
+  workflow_dispatch:
+    inputs:
+      archive:
+        description: 'Ask the Wayback Machine to save each working link (yes or no)'
+        required: false
+        default: 'yes'
+
+permissions: {}
+
+concurrency:
+  group: link-archive
+  cancel-in-progress: false
+
+jobs:
+  links:
+    name: Check links and record archived copies
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: write  # commit scripts/archived-links.json
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      with:
+        fetch-depth: 1
+        persist-credentials: false  # the token reaches git only in the push step
+
+    - name: Setup Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+      with:
+        node-version: '24'
+        package-manager-cache: false  # no dependencies, nothing to cache
+
+    - name: Read the repository wiki
+      run: |
+        # A public read with no token. Without wiki pages, only the site is checked.
+        git clone --depth 1 --quiet "https://github.com/${GITHUB_REPOSITORY}.wiki.git" _wiki \
+          || echo "No wiki to read; checking the site and repository files only."
+
+    - name: Check links and request snapshots
+      env:
+        ARCHIVE: ${{ inputs.archive || 'yes' }}
+      run: |
+        export LAST_COMMIT_EPOCH="$(git log -1 --format=%ct)"
+        node scripts/link-archive.js
+
+    - name: Commit archived-links.json if it changed
+      if: ${{ !cancelled() }}  # also after a failed check, so recorded copies are kept
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        if git diff --quiet -- scripts/archived-links.json; then
+          echo "No change to scripts/archived-links.json"
+          exit 0
+        fi
+
+        git config --local user.email "action@github.com"
+        git config --local user.name "GitHub Action Bot"
+        git add scripts/archived-links.json
+        git commit -m "Link check: archived links updated $(date -u '+%Y-%m-%d')"
+
+        # The token goes to git as a request header for these commands only.
+        # It is never written to .git/config.
+        BASIC=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)
+        echo "::add-mask::${BASIC}"
+        for i in 1 2 3; do
+          if git -c http.extraheader="AUTHORIZATION: basic ${BASIC}" pull --rebase --autostash origin main \
+             && git -c http.extraheader="AUTHORIZATION: basic ${BASIC}" push origin HEAD:main; then
+            echo "Pushed. The daily site build applies it at 05:41 UTC."
+            echo "To apply it now, run the site build from the Actions tab."
+            exit 0
+          fi
+          git rebase --abort 2>/dev/null || true
+          echo "push attempt $i failed, retrying"
+          sleep 5
+        done
+        echo "::error::Could not push scripts/archived-links.json after 3 attempts."
+        exit 1

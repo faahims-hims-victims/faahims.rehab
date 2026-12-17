@@ -1,95 +1,106 @@
 name: FAA HIMS SEO Optimization & Forum Mirror
 
+# Builds faahims.rehab and commits the result. GitHub Pages publishes the main
+# branch by itself (Settings > Pages > "Deploy from a branch"), so this
+# workflow does not deploy. It used to deploy as well, and that second deploy
+# failed from time to time with "No artifacts named github-pages were found".
+#
+# The build no longer contacts the forum and needs no secrets. Its output is
+# deterministic, so a run with no content change commits nothing.
+
 on:
   schedule:
-    # 17 past the hour: '0 */6' sits in GitHub's most congested scheduler slot,
-    # which is why runs drifted 5.5-7h and one slot was dropped on Aug 27.
-    - cron: '17 */6 * * *'
-  workflow_dispatch:
+    - cron: '41 5 * * *'  # daily, so the title year rolls over on January 1
+  workflow_dispatch:  # manual run from the Actions tab
   push:
     branches: [ main ]
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/mirror-forum.yml'
+
+permissions: {}
+
+concurrency:
+  group: faahims-rehab-build
+  cancel-in-progress: false  # a running build finishes its push; the next one waits
 
 jobs:
-  seo-optimization:
+  build:
+    name: Build and commit the site
     runs-on: ubuntu-latest
-    
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    
+    timeout-minutes: 15
     permissions:
-      contents: write
-      pages: write
-      id-token: write
-      actions: read
-    
+      contents: write  # commit and push the generated pages
+
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       with:
-        fetch-depth: 0
-        
+        fetch-depth: 1
+        persist-credentials: false  # the token reaches git only in the push step
+
     - name: Setup Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
       with:
-        node-version: '18'
-    
-    - name: Clean old generated files
+        node-version: '24'
+        package-manager-cache: false  # no dependencies, nothing to cache
+
+    - name: Remove files this build no longer produces
       run: |
-        rm -f *.html *.xml *.json 2>/dev/null || true
-        echo "Cleanup complete"
-        
-    - name: Run authenticated forum scraper
-      env:
-        FORUM_USERNAME: ${{ secrets.FORUM_USERNAME }}
-        FORUM_PASSWORD: ${{ secrets.FORUM_PASSWORD }}
-        PROXY_URL: ${{ secrets.PROXY_URL }}
-        GITHUB_RUN_NUMBER: ${{ github.run_number }}
-      run: |
-        echo "Starting forum scraper - Build #${{ github.run_number }}"
-        node scripts/scrape-forum.js
-      
-    - name: Create optimized SEO landing pages
-      env:
-        GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        # One-time cleanup of the old build's leftovers. Safe to run every time.
+        rm -f structured-data.json keyword-optimization-report.json performance-report.json \
+              submission-log.json browserconfig.xml _headers _redirects \
+              scripts/submit-to-search-engines.js
+
+    - name: Write the homepage and site files
+      run: node scripts/scrape-forum.js
+
+    - name: Write the content pages
       run: node scripts/create-seo-pages.js
-      
-    - name: Generate enhanced sitemap
-      run: node scripts/generate-sitemap.js
-      
+
     - name: Substitute build tokens and guard against leaks
-      env:
-        GITHUB_RUN_NUMBER: ${{ github.run_number }}
       run: node scripts/fix-tokens.js
-      
-    - name: Verify generated files
-      run: |
-        echo "Generated files:"
-        ls -lh *.html *.xml 2>/dev/null || echo "No files generated"
-      
-    - name: Commit all SEO content
+
+    - name: Send broken outside links to their archived copies
+      run: node scripts/apply-archived-links.js  # list kept by link-archive.yml
+
+    - name: Write the sitemap and feed
+      run: node scripts/generate-sitemap.js
+
+    - name: Commit and push generated content
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        RUN_NUMBER: ${{ github.run_number }}
       run: |
         git config --local user.email "action@github.com"
         git config --local user.name "GitHub Action Bot"
+
+        # -A stages the cleanup deletions above as well
         git add -A
-        if ! git diff --staged --quiet; then
-          git commit -m "Professional update: Build #${{ github.run_number }} - $(date -u +'%Y-%m-%d %H:%M UTC')"
-          git push
-        else
-          echo "No changes to commit"
+
+        if git diff --staged --quiet; then
+          echo "No content changes detected"
+          exit 0
         fi
-        
-    - name: Setup GitHub Pages
-      uses: actions/configure-pages@v4
-      
-    - name: Upload Pages artifact
-      uses: actions/upload-pages-artifact@v3
-      with:
-        path: '.'
-        
-    - name: Deploy to GitHub Pages
-      id: deployment
-      uses: actions/deploy-pages@v4
-      
-    - name: Submit to search engines
-      run: node scripts/submit-to-search-engines.js 2>/dev/null || true
+
+        git commit -m "Site update #${RUN_NUMBER}: $(date -u '+%Y-%m-%d %H:%M UTC')"
+
+        # The token goes to git as a request header for these commands only.
+        # It is never written to .git/config.
+        BASIC=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)
+        echo "::add-mask::${BASIC}"
+        # If main moved while this build ran (another build, or an upload),
+        # rebase onto it. "-X theirs" keeps this build's files wherever both
+        # sides changed the same generated file; they are rebuilt every run.
+        for i in 1 2 3; do
+          if git -c http.extraheader="AUTHORIZATION: basic ${BASIC}" pull --rebase --autostash -X theirs origin main \
+             && git -c http.extraheader="AUTHORIZATION: basic ${BASIC}" push origin HEAD:main; then
+            echo "Pushed."
+            exit 0
+          fi
+          git rebase --abort 2>/dev/null || true
+          echo "push attempt $i failed, retrying"
+          sleep 5
+        done
+        echo "::error::Could not push the site update after 3 attempts."
+        exit 1
