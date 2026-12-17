@@ -53,7 +53,9 @@ const TOKEN_RE = /\$\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}/g;
 // Executable scripts are returned flagged so they can be passed through.
 function splitScripts(html) {
   const parts = [];
-  const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+  // The closing tag may carry whitespace or junk before '>' ("</script foo>");
+  // browsers still end the script there, so the match must too.
+  const re = /<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi;
   let last = 0, m;
   while ((m = re.exec(html)) !== null) {
     parts.push({ code: false, text: html.slice(last, m.index) });

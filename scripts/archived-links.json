@@ -1,0 +1,5 @@
+{
+  "about": "Written by the weekly link check (.github/workflows/link-archive.yml). Each entry under \"links\" sends a broken outside link on faahims.rehab to its last good Wayback Machine copy. The daily build applies it, and goes back to the original link once the original works again. Add \"pinned\": true to an entry to keep a hand-picked copy. \"check\": true marks a copy picked for a parked domain; open it once to confirm it shows the old site. \"watch\" lists links that did not answer; after a week they move to \"links\".",
+  "links": {},
+  "watch": {}
+}
