@@ -77,6 +77,8 @@ jobs:
 
         # -A stages the cleanup deletions above as well
         git add -A
+        # The next step tells search engines about the pages that changed.
+        git diff --staged --name-only > "$RUNNER_TEMP/changed-files.txt"
 
         if git diff --staged --quiet; then
           echo "No content changes detected"
@@ -104,3 +106,56 @@ jobs:
         done
         echo "::error::Could not push the site update after 3 attempts."
         exit 1
+
+    # IndexNow tells Bing, Yandex, Seznam, Naver and Yep to recrawl a page now
+    # (Bing's index also feeds DuckDuckGo, Yahoo, Ecosia and the AI assistants
+    # that search with Bing). Google reads sitemap.xml instead. A scheduled or
+    # push build sends the pages it changed; a manual run sends every page.
+    - name: Tell search engines about changed pages (IndexNow)
+      env:
+        INDEXNOW_KEY: 768bafe1cce33fc768821c148d7f4cab  # public; see scripts/scrape-forum.js
+        HOST: faahims.rehab
+        EVENT: ${{ github.event_name }}
+      run: |
+        set -euo pipefail
+        : > urls.txt
+        if [ "$EVENT" = "workflow_dispatch" ]; then
+          grep -o '<loc>[^<]*</loc>' sitemap.xml | sed -e 's/<loc>//' -e 's/<\/loc>//' >> urls.txt
+          echo "https://${HOST}/llms.txt" >> urls.txt
+        else
+          touch "$RUNNER_TEMP/changed-files.txt"
+          while IFS= read -r f; do
+            case "$f" in
+              index.html) echo "https://${HOST}/" ;;
+              404.html) ;;
+              *.html|llms.txt) echo "https://${HOST}/${f}" ;;
+            esac
+          done < "$RUNNER_TEMP/changed-files.txt" >> urls.txt
+        fi
+        sort -u urls.txt -o urls.txt
+        if [ ! -s urls.txt ]; then
+          echo "No page changed; nothing to send."
+          exit 0
+        fi
+        cat urls.txt
+
+        sleep 60  # let GitHub Pages publish first
+
+        served=$(curl -fsS --max-time 30 "https://${HOST}/${INDEXNOW_KEY}.txt" | tr -d '\r\n' || true)
+        if [ "$served" != "$INDEXNOW_KEY" ]; then
+          echo "::warning::The IndexNow key file is not live yet (got '${served}'); nothing sent."
+          exit 0
+        fi
+
+        jq -R . urls.txt | jq -s --arg host "$HOST" --arg key "$INDEXNOW_KEY" \
+          --arg loc "https://${HOST}/${INDEXNOW_KEY}.txt" \
+          '{host: $host, key: $key, keyLocation: $loc, urlList: .}' > payload.json
+        for endpoint in https://api.indexnow.org/indexnow https://www.bing.com/indexnow https://yandex.com/indexnow; do
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$endpoint" \
+                 -H 'Content-Type: application/json; charset=utf-8' --max-time 45 \
+                 --data-binary @payload.json || echo 000)
+          case "$code" in
+            200|202) echo "  $code  $endpoint" ;;
+            *) echo "::warning::$code from $endpoint" ;;
+          esac
+        done
