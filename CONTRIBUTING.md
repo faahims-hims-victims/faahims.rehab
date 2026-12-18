@@ -189,6 +189,7 @@ Before submitting a PR, test:
 - **Manual Builds**: Maintainers can trigger for urgent fixes
 - **Deployment**: The workflow commits the generated files; GitHub Pages publishes the `main` branch
 - **Link Check**: Weekly, Tuesdays at 03:23 UTC. It asks the Wayback Machine to save each working outside link. When a link on the site stops working, its last good archived copy goes into `scripts/archived-links.json`, and the next build links to that copy until the original works again. Broken wiki links are listed on the run's Summary page
+- **Search Engines**: Each build that changes a page sends the changed addresses to IndexNow (Bing, Yandex, Seznam, Naver, Yep); a manual build sends every page. Google reads `sitemap.xml`. `llms.txt` lists the pages for AI assistants, and `robots.txt` admits every search engine and AI crawler
 - **No Direct Access**: Contributors cannot deploy directly
 
 ## Commit Message Format
@@ -326,5 +327,5 @@ By contributing, you agree that your contributions will be licensed under the sa
 
 **Remember:** All contributions require manual approval. We appreciate your patience during the review process.
 
-**Last Updated:** December 17, 2026  
-**Version:** 1.2
+**Last Updated:** December 18, 2026  
+**Version:** 1.3
