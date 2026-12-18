@@ -1,6 +1,7 @@
 'use strict';
-// Writes sitemap.xml, sitemap-index.xml and the RSS feed (feed.xml and its
-// copy rss.xml). Run it last, after fix-tokens.js, so it sees the final pages.
+// Writes sitemap.xml, sitemap-index.xml, the RSS feed (feed.xml and its copy
+// rss.xml) and llms.txt. Run it last, after fix-tokens.js, so it sees the
+// final pages.
 //
 // Each page's date is the day its content last changed. The build hashes every
 // page and compares the hash with sitemap-state.json, so a date moves only
@@ -59,6 +60,26 @@ const entries = PAGES.map((page) => {
 });
 
 fs.writeFileSync(STATE_FILE, JSON.stringify(next, null, 2) + '\n');
+
+// llms.txt (llmstxt.org): a plain index of the site for AI assistants, built
+// from the same titles and descriptions as the sitemap.
+const plain = (v) => String(v)
+  .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<')
+  .replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+fs.writeFileSync('llms.txt', `# FAA HIMS Program (faahims.rehab)
+
+> The FAA HIMS program's public success claims, quoted from their sources and set beside the record, with real accounts pilots have published, a guide to finding a HIMS AME, and where to talk with pilots who have been through HIMS. Independent: not affiliated with the FAA or with ALPA's HIMS program.
+
+## Pages
+
+${entries.map((e) => `- [${plain(e.title)}](${e.loc}): ${plain(e.description)}`).join('\n')}
+
+## Related
+
+- [FAA HIMS Wiki](https://faahims.wiki/): Sourced reference article on the HIMS program, with a searchable archive of the primary documents
+- [HIMS Victims forum](https://hims-victims.freeforums.net/): Independent forum where pilots compare notes on HIMS AMEs, testing, costs and timelines
+- [Pilots for HIMS Reform](https://pilotsforhimsreform.org/): Pilot advocacy organization working to reform the HIMS program
+`);
 
 const newest = entries.map((e) => e.lastmod).sort().pop();
 const rfc822 = (day) => new Date(`${day}T00:00:00Z`).toUTCString();

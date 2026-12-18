@@ -1,6 +1,7 @@
 'use strict';
 // Writes the faahims.rehab homepage and its site files (robots.txt,
-// security.txt, humans.txt, manifest.json, BingSiteAuth.xml, ads.txt).
+// security.txt, humans.txt, manifest.json, BingSiteAuth.xml, ads.txt, the
+// IndexNow key file and 404.html).
 //
 // The file keeps its old name so the workflow history still lines up. It no
 // longer contacts the forum: the old version fetched three forum pages
@@ -18,6 +19,11 @@ const SITE = 'https://faahims.rehab';
 const SITE_NAME = 'FAA HIMS Program';
 const FORUM = 'https://hims-victims.freeforums.net/';
 const REGISTER = 'https://login.proboards.com/register/7088425';
+// IndexNow (Bing, Yandex, Seznam, Naver, Yep). Public by design: the key file
+// at the site root is what proves ownership. The workflow sends it with each
+// submission, so if it ever changes, change INDEXNOW_KEY in
+// .github/workflows/mirror-forum.yml too.
+const INDEXNOW_KEY = '768bafe1cce33fc768821c148d7f4cab';
 
 const esc = (v) => String(v)
   .replace(/&/g, '&amp;')
@@ -34,31 +40,59 @@ function write(file, text) {
 // ---------- site files ----------
 
 function writeRobots() {
+  // Every search engine and AI assistant may read the whole site: the point
+  // is to be found and quoted. The named crawlers are listed only to make
+  // that explicit (AhrefsBot also feeds the Yep search engine, PetalBot
+  // Petal Search). Only SEO-tool crawlers, which send no readers, are kept
+  // out.
   write('robots.txt', `# robots.txt for faahims.rehab
+# Open to every search engine and AI crawler.
 
 User-agent: *
+User-agent: Googlebot
+User-agent: Googlebot-Image
+User-agent: Bingbot
+User-agent: Slurp
+User-agent: DuckDuckBot
+User-agent: Applebot
+User-agent: YandexBot
+User-agent: Baiduspider
+User-agent: PetalBot
+User-agent: SeznamBot
+User-agent: Yeti
+User-agent: MojeekBot
+User-agent: Qwantbot
+User-agent: AhrefsBot
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: anthropic-ai
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+User-agent: Amazonbot
+User-agent: meta-externalagent
+User-agent: cohere-ai
+User-agent: MistralAI-User
+User-agent: DeepSeekBot
+User-agent: Bytespider
+User-agent: YouBot
+User-agent: DuckAssistBot
+User-agent: ia_archiver
+User-agent: archive.org_bot
 Allow: /
 
-# SEO crawlers that add load without sending readers
-User-agent: AhrefsBot
-Disallow: /
-
+# SEO-tool crawlers that add load without sending readers
 User-agent: SemrushBot
-Disallow: /
-
 User-agent: MJ12bot
-Disallow: /
-
 User-agent: DotBot
-Disallow: /
-
 User-agent: BLEXBot
-Disallow: /
-
 User-agent: DataForSeoBot
-Disallow: /
-
-User-agent: PetalBot
 Disallow: /
 
 Sitemap: ${SITE}/sitemap.xml
@@ -113,6 +147,66 @@ function writeBingSiteAuth() {
 <users>
 	<user>A714CE8F721D91B99C79366FCD696D2C</user>
 </users>`);
+}
+
+function writeIndexNowKey() {
+  write(`${INDEXNOW_KEY}.txt`, INDEXNOW_KEY);
+}
+
+// GitHub Pages shows this for any address the site does not have, in place
+// of GitHub's own page. Old addresses from the forum-mirror years still get
+// visits, so it points to what the site has now.
+function writeNotFound() {
+  write('404.html', `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Page not found | ${SITE_NAME}</title>
+    <meta name="robots" content="noindex, follow">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta name="theme-color" content="#1a365d">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+               line-height: 1.6; color: #2d3748; background: #fff; }
+        header { background: linear-gradient(135deg, #1a365d 0%, #2c5282 100%); color: #fff; padding: 48px 20px; text-align: center; }
+        header h1 { margin: 0 0 8px; font-size: 2em; }
+        header p { margin: 0; opacity: .9; }
+        main { max-width: 760px; margin: 0 auto; padding: 32px 20px 56px; }
+        ul { padding-left: 1.2em; }
+        li { margin: .45em 0; }
+        a { color: #2c5282; }
+        .cta { display: inline-block; margin-top: 18px; padding: 12px 26px; border-radius: 6px; color: #fff;
+               background: linear-gradient(135deg, #3182ce, #2c5282); text-decoration: none; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Page not found</h1>
+        <p>This address is not on ${esc(SITE_NAME)} (faahims.rehab), or it has moved.</p>
+    </header>
+    <main>
+        <p>The site no longer mirrors the forum. These pages are here now:</p>
+        <ul>
+            <li><a href="/">Home</a></li>
+            <li><a href="/faq.html">FAA HIMS program FAQ</a></li>
+            <li><a href="/faa-hims-guide.html">FAA HIMS program guide</a></li>
+            <li><a href="/hims-success-stories.html">HIMS success claims, beside the record</a></li>
+            <li><a href="/hims-ame-directory.html">Finding a HIMS AME</a></li>
+            <li><a href="/hims-requirements.html">HIMS requirements</a></li>
+            <li><a href="/pilot-medical-certification.html">Pilot medical certification</a></li>
+            <li><a href="/hims-treatment-facilities.html">HIMS treatment facilities</a></li>
+            <li><a href="/aviation-medical-recovery.html">Aviation medical recovery</a></li>
+        </ul>
+        <p>Forum posts are on the <a href="${FORUM}">HIMS Victims forum</a>.</p>
+        <a class="cta" href="${REGISTER}" title="Register for the HIMS Victims forum">Join the pilot forum</a>
+    </main>
+</body>
+</html>
+`);
 }
 
 function writeAdsTxt() {
@@ -585,4 +679,6 @@ writeHumans();
 writeManifest();
 writeBingSiteAuth();
 writeAdsTxt();
+writeIndexNowKey();
+writeNotFound();
 writeIndex();
